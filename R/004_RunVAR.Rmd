@@ -1,0 +1,177 @@
+---
+title: "004_RunVAR"
+output: html_document
+date: "2026-11-25"
+knit: (function(inputFile, encoding) { rmarkdown::render(inputFile, encoding = encoding, output_dir = file.path(dirname(dirname(normalizePath(inputFile))), "result_VAR_1")) })
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+# Support knitting from R/ and running chunks from the project root.
+project_dir <- if (file.exists(file.path("R", "003_VAR_real.R"))) {
+  normalizePath(".")
+} else if (file.exists("003_VAR_real.R")) {
+  normalizePath("..")
+} else {
+  stop("Run this document from the project root or its R folder.")
+}
+output_dir <- file.path(project_dir, "result_VAR_1")
+source(file.path(project_dir, "R", "project.R"))
+check_environment()
+figure_dir <- file.path(output_dir, "figures")
+dir.create(figure_dir, recursive = TRUE, showWarnings = FALSE)
+knitr::opts_chunk$set(fig.path = paste0(figure_dir, "/"),
+                      fig.width = 10, fig.height = 6)
+
+if (!requireNamespace("ggplot2", quietly = TRUE)) {
+  stop('Install ggplot2 first: install.packages("ggplot2")')
+}
+library(ggplot2)
+source(file.path(project_dir, "R", "003_VAR_real.R"))
+data_path <- verify_data()
+
+save_figure <- function(plot, name, width = 10, height = 6) {
+  ggsave(file.path(figure_dir, paste0(name, ".png")), plot = plot,
+         width = width, height = height, units = "in", dpi = 300, bg = "white")
+  print(plot)
+}
+mode_colors <- c(individual = "#0072B2", pooled = "#D55E00")
+```
+
+## Fit and save results
+
+```{r fit-and-save}
+individual <- run_var_lasso(data_path = data_path)
+pooled <- run_var_lasso(data_path = data_path, mode = "pooled")
+results <- list(individual = individual, pooled = pooled)
+saveRDS(results, file.path(output_dir, "var_results.rds"))
+
+tables <- c("metrics", "metrics_by_participant", "metrics_by_variable",
+            "predictions", "tuning")
+for (table in tables) {
+  combined <- do.call(rbind, lapply(names(results), function(mode) {
+    z <- results[[mode]][[table]]
+    z$mode <- mode
+    z
+  }))
+  write.csv(combined, file.path(output_dir, paste0(table, ".csv")), row.names = FALSE)
+}
+write.csv(individual$participant_audit,
+          file.path(output_dir, "participant_audit.csv"), row.names = FALSE)
+write.csv(individual$data, file.path(output_dir, "selected_data.csv"), row.names = FALSE)
+
+# Rows are response variables; columns are lagged predictors.
+coefficients <- do.call(rbind, lapply(names(results), function(mode) {
+  do.call(rbind, lapply(names(results[[mode]]$models), function(group) {
+    A <- results[[mode]]$models[[group]]$A
+    z <- expand.grid(response = rownames(A), predictor = colnames(A),
+                     stringsAsFactors = FALSE)
+    z$coefficient <- as.vector(A)
+    z$mode <- mode
+    z$group <- group
+    z
+  }))
+}))
+write.csv(coefficients, file.path(output_dir, "coefficients.csv"), row.names = FALSE)
+capture.output(sessionInfo(), file = file.path(output_dir, "sessionInfo.txt"))
+write_run_info(output_dir, list(individual = individual$settings, pooled = pooled$settings))
+
+metrics <- rbind(individual$metrics, pooled$metrics)
+knitr::kable(metrics, digits = 4)
+```
+
+## Test forecast accuracy
+
+Lower errors indicate better forecasts. MSFE sums squared errors over the six
+variables before averaging over forecasts; RMSE and MAE are per measurement.
+
+```{r overall-accuracy}
+metric_long <- do.call(rbind, lapply(c("MSFE", "RMSE", "MAE"), function(metric) {
+  data.frame(metrics[c("mode", "model")], metric = metric, value = metrics[[metric]])
+}))
+accuracy_plot <- ggplot(metric_long, aes(model, value, fill = mode)) +
+  geom_col(position = "dodge", width = 0.7) +
+  facet_wrap(~ metric, scales = "free_y") +
+  scale_fill_manual(values = mode_colors) +
+  labs(title = "Test forecast accuracy", x = NULL, y = "Error", fill = "Fit") +
+  theme_minimal(base_size = 12) +
+  theme(axis.text.x = element_text(angle = 25, hjust = 1), legend.position = "bottom")
+save_figure(accuracy_plot, "forecast_accuracy")
+```
+
+```{r variable-accuracy}
+variable_metrics <- rbind(individual$metrics_by_variable, pooled$metrics_by_variable)
+variable_plot <- ggplot(variable_metrics, aes(model, RMSE, fill = mode)) +
+  geom_col(position = "dodge", width = 0.7) +
+  facet_wrap(~ variable, scales = "free_y", ncol = 3) +
+  scale_fill_manual(values = mode_colors) +
+  labs(title = "Test RMSE by variable", x = NULL, y = "RMSE", fill = "Fit") +
+  theme_minimal(base_size = 12) +
+  theme(axis.text.x = element_text(angle = 25, hjust = 1), legend.position = "bottom")
+save_figure(variable_plot, "rmse_by_variable", height = 8)
+```
+
+```{r participant-accuracy}
+participant_metrics <- rbind(individual$metrics_by_participant,
+                            pooled$metrics_by_participant)
+participant_metrics <- subset(participant_metrics, model == "lasso_VAR1")
+participant_metrics$id <- factor(participant_metrics$id, levels = individual$selected_ids)
+participant_plot <- ggplot(participant_metrics, aes(id, RMSE, color = mode, group = mode)) +
+  geom_line() +
+  geom_point(size = 2) +
+  scale_color_manual(values = mode_colors) +
+  labs(title = "Lasso VAR(1): test RMSE by participant",
+       x = "Participant", y = "RMSE", color = "Fit") +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom")
+save_figure(participant_plot, "rmse_by_participant")
+```
+
+## Estimated lag coefficients
+
+The individual panel is the mean of the participant-specific coefficient matrices;
+the pooled panel is the single shared matrix. All individual coefficients are saved
+in `coefficients.csv` and `var_results.rds`.
+
+```{r coefficient-heatmap}
+mean_coefficients <- aggregate(coefficient ~ mode + response + predictor,
+                               data = coefficients, FUN = mean)
+variables <- individual$settings$variables
+mean_coefficients$predictor <- factor(mean_coefficients$predictor, levels = variables)
+mean_coefficients$response <- factor(mean_coefficients$response, levels = rev(variables))
+coefficient_plot <- ggplot(mean_coefficients, aes(predictor, response, fill = coefficient)) +
+  geom_tile(color = "white") +
+  facet_wrap(~ mode) +
+  scale_fill_gradient2(low = "#2166AC", mid = "white", high = "#B2182B", midpoint = 0) +
+  coord_equal() +
+  labs(title = "VAR(1) coefficients: individual mean and pooled fit",
+       x = "Predictor on previous day", y = "Response", fill = "Coefficient") +
+  theme_minimal(base_size = 12) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1), panel.grid = element_blank())
+save_figure(coefficient_plot, "coefficient_heatmap", width = 12)
+```
+
+## Observed and predicted test values
+
+This example shows the first eligible participant. Predictions use the observed
+previous day, with coefficients fixed throughout the test period.
+
+```{r example-forecasts, fig.height=8}
+example_id <- individual$selected_ids[1L]
+predictions <- rbind(individual$predictions, pooled$predictions)
+example <- subset(predictions, model == "lasso_VAR1" & id == example_id)
+observed <- unique(example[c("day", "variable", "actual")])
+forecast_plot <- ggplot(example, aes(day, predicted, color = mode)) +
+  geom_line(linewidth = 0.7) +
+  geom_line(data = observed, aes(day, actual, color = "Observed"),
+            inherit.aes = FALSE, linewidth = 0.7) +
+  facet_wrap(~ variable, scales = "free_y", ncol = 2) +
+  scale_color_manual(values = c(mode_colors, Observed = "#333333")) +
+  labs(title = paste("One-step test forecasts: participant", example_id),
+       x = "Day", y = "Value", color = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom")
+save_figure(forecast_plot, "example_forecasts", height = 8)
+```
+

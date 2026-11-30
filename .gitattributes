@@ -1,0 +1,7 @@
+*.R text eol=lf
+*.Rmd text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.lock text eol=lf
+# Preserve the archived input bytes so the checksum works on every OS.
+data/flip/0002_nestler_ts.tsv -text

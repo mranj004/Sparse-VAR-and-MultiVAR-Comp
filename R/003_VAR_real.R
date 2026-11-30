@@ -79,7 +79,7 @@
 }
 
 run_var_lasso <- function(
-    data_path = file.path(.var_real_dir, "dataset", "flip", "0002_nestler_ts.tsv"),
+    data_path = file.path(dirname(.var_real_dir), "data", "flip", "0002_nestler_ts.tsv"),
     mode = c("individual", "pooled"),
     train_end = 50L, validation_end = 66L, total_days = 82L,
     lambda_grid = NULL, n_lambda = 60L, lambda_min_ratio = 1e-4,

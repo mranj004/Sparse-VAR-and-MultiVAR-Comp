@@ -1,0 +1,151 @@
+"metric","method","predictor_previous_day","response_next_day","value"
+"RMSFE","Pooled LASSO",,,0.893033012156413
+"RMSFE","Multi-VAR",,,0.898858598752027
+"RMSFE","Adaptive multi-VAR",,,0.90599469127421
+"RMSFE","Individual LASSO",,,0.908654382642128
+"RMSFE","Training mean",,,0.92413902295683
+"RMSFE","Previous day",,,1.12576717272406
+"mean_network_coefficient","Individual LASSO","sociable","sociable",0.0352538341155108
+"mean_network_coefficient","Individual LASSO","creative","sociable",0.00033550067914353
+"mean_network_coefficient","Individual LASSO","friendly","sociable",0.00372441579903751
+"mean_network_coefficient","Individual LASSO","organised","sociable",0.0185919515364589
+"mean_network_coefficient","Individual LASSO","self_esteem","sociable",0.0160772419994903
+"mean_network_coefficient","Individual LASSO","nervous","sociable",-0.021679914398487
+"mean_network_coefficient","Individual LASSO","sociable","creative",0.000346523278442362
+"mean_network_coefficient","Individual LASSO","creative","creative",0.0521145719596694
+"mean_network_coefficient","Individual LASSO","friendly","creative",-0.00696955667871716
+"mean_network_coefficient","Individual LASSO","organised","creative",0.00255899051703689
+"mean_network_coefficient","Individual LASSO","self_esteem","creative",-0.00350135610396276
+"mean_network_coefficient","Individual LASSO","nervous","creative",-0.00751731194960547
+"mean_network_coefficient","Individual LASSO","sociable","friendly",0.00819354693982037
+"mean_network_coefficient","Individual LASSO","creative","friendly",0.0199456152360355
+"mean_network_coefficient","Individual LASSO","friendly","friendly",0.0138412544364295
+"mean_network_coefficient","Individual LASSO","organised","friendly",0.0109569930481639
+"mean_network_coefficient","Individual LASSO","self_esteem","friendly",0.0105607203041613
+"mean_network_coefficient","Individual LASSO","nervous","friendly",-0.0113536704537055
+"mean_network_coefficient","Individual LASSO","sociable","organised",8.00593934887977e-05
+"mean_network_coefficient","Individual LASSO","creative","organised",0.0198619733479461
+"mean_network_coefficient","Individual LASSO","friendly","organised",0.00341737035458729
+"mean_network_coefficient","Individual LASSO","organised","organised",0.0489572661490601
+"mean_network_coefficient","Individual LASSO","self_esteem","organised",0.0138135993459196
+"mean_network_coefficient","Individual LASSO","nervous","organised",-0.00368049788659997
+"mean_network_coefficient","Individual LASSO","sociable","self_esteem",0.00129836619936452
+"mean_network_coefficient","Individual LASSO","creative","self_esteem",0.0153905885417284
+"mean_network_coefficient","Individual LASSO","friendly","self_esteem",0.0021344338909126
+"mean_network_coefficient","Individual LASSO","organised","self_esteem",0.0121688260464388
+"mean_network_coefficient","Individual LASSO","self_esteem","self_esteem",0.0746022552806786
+"mean_network_coefficient","Individual LASSO","nervous","self_esteem",-0.00623224370466459
+"mean_network_coefficient","Individual LASSO","sociable","nervous",-0.0101892109896958
+"mean_network_coefficient","Individual LASSO","creative","nervous",0.0185704309738574
+"mean_network_coefficient","Individual LASSO","friendly","nervous",-0.00198174758746977
+"mean_network_coefficient","Individual LASSO","organised","nervous",-0.0158604979328386
+"mean_network_coefficient","Individual LASSO","self_esteem","nervous",-0.00600434035890745
+"mean_network_coefficient","Individual LASSO","nervous","nervous",0.0797429852468265
+"mean_network_coefficient","Pooled LASSO","sociable","sociable",0.113651912552323
+"mean_network_coefficient","Pooled LASSO","creative","sociable",0
+"mean_network_coefficient","Pooled LASSO","friendly","sociable",0.0325550699047813
+"mean_network_coefficient","Pooled LASSO","organised","sociable",0.0805274290146027
+"mean_network_coefficient","Pooled LASSO","self_esteem","sociable",0.0251882844514612
+"mean_network_coefficient","Pooled LASSO","nervous","sociable",-0.0213617647516986
+"mean_network_coefficient","Pooled LASSO","sociable","creative",-0.00302605283975064
+"mean_network_coefficient","Pooled LASSO","creative","creative",0.176826641414467
+"mean_network_coefficient","Pooled LASSO","friendly","creative",-0.0267734573717259
+"mean_network_coefficient","Pooled LASSO","organised","creative",0.0150147098526603
+"mean_network_coefficient","Pooled LASSO","self_esteem","creative",-0.0132520839326568
+"mean_network_coefficient","Pooled LASSO","nervous","creative",-0.028386691416803
+"mean_network_coefficient","Pooled LASSO","sociable","friendly",0
+"mean_network_coefficient","Pooled LASSO","creative","friendly",0.0178609458079724
+"mean_network_coefficient","Pooled LASSO","friendly","friendly",0.115804392175174
+"mean_network_coefficient","Pooled LASSO","organised","friendly",0.0330316627986526
+"mean_network_coefficient","Pooled LASSO","self_esteem","friendly",0.0287805413521239
+"mean_network_coefficient","Pooled LASSO","nervous","friendly",-0.012330408133083
+"mean_network_coefficient","Pooled LASSO","sociable","organised",0
+"mean_network_coefficient","Pooled LASSO","creative","organised",0.0502757703453093
+"mean_network_coefficient","Pooled LASSO","friendly","organised",0
+"mean_network_coefficient","Pooled LASSO","organised","organised",0.172615178419041
+"mean_network_coefficient","Pooled LASSO","self_esteem","organised",0.00694056557801415
+"mean_network_coefficient","Pooled LASSO","nervous","organised",0
+"mean_network_coefficient","Pooled LASSO","sociable","self_esteem",-0.00871574701547682
+"mean_network_coefficient","Pooled LASSO","creative","self_esteem",0.0131200518062883
+"mean_network_coefficient","Pooled LASSO","friendly","self_esteem",0.003204094238123
+"mean_network_coefficient","Pooled LASSO","organised","self_esteem",0.0379877485500531
+"mean_network_coefficient","Pooled LASSO","self_esteem","self_esteem",0.200478500942117
+"mean_network_coefficient","Pooled LASSO","nervous","self_esteem",-0.0222027792289983
+"mean_network_coefficient","Pooled LASSO","sociable","nervous",-0.00356378697535885
+"mean_network_coefficient","Pooled LASSO","creative","nervous",0.0369618431612036
+"mean_network_coefficient","Pooled LASSO","friendly","nervous",-0.0624998752126264
+"mean_network_coefficient","Pooled LASSO","organised","nervous",-0.0321811890716384
+"mean_network_coefficient","Pooled LASSO","self_esteem","nervous",0.00115849814478389
+"mean_network_coefficient","Pooled LASSO","nervous","nervous",0.138145494962646
+"mean_network_coefficient","Multi-VAR","sociable","sociable",0.103071992599159
+"mean_network_coefficient","Multi-VAR","creative","sociable",0
+"mean_network_coefficient","Multi-VAR","friendly","sociable",0
+"mean_network_coefficient","Multi-VAR","organised","sociable",0.0587664206827633
+"mean_network_coefficient","Multi-VAR","self_esteem","sociable",0.0138859020842937
+"mean_network_coefficient","Multi-VAR","nervous","sociable",-0.00069435234871275
+"mean_network_coefficient","Multi-VAR","sociable","creative",0
+"mean_network_coefficient","Multi-VAR","creative","creative",0.132324718435813
+"mean_network_coefficient","Multi-VAR","friendly","creative",0
+"mean_network_coefficient","Multi-VAR","organised","creative",0
+"mean_network_coefficient","Multi-VAR","self_esteem","creative",0
+"mean_network_coefficient","Multi-VAR","nervous","creative",0
+"mean_network_coefficient","Multi-VAR","sociable","friendly",0
+"mean_network_coefficient","Multi-VAR","creative","friendly",0
+"mean_network_coefficient","Multi-VAR","friendly","friendly",0.0726441549276282
+"mean_network_coefficient","Multi-VAR","organised","friendly",0.0125576938224504
+"mean_network_coefficient","Multi-VAR","self_esteem","friendly",0.0194450443043885
+"mean_network_coefficient","Multi-VAR","nervous","friendly",0
+"mean_network_coefficient","Multi-VAR","sociable","organised",0
+"mean_network_coefficient","Multi-VAR","creative","organised",0.0261204230811554
+"mean_network_coefficient","Multi-VAR","friendly","organised",-0.00312004117887643
+"mean_network_coefficient","Multi-VAR","organised","organised",0.1367701617773
+"mean_network_coefficient","Multi-VAR","self_esteem","organised",0
+"mean_network_coefficient","Multi-VAR","nervous","organised",-0.00359106398541683
+"mean_network_coefficient","Multi-VAR","sociable","self_esteem",0
+"mean_network_coefficient","Multi-VAR","creative","self_esteem",0
+"mean_network_coefficient","Multi-VAR","friendly","self_esteem",0
+"mean_network_coefficient","Multi-VAR","organised","self_esteem",0.0122039473988012
+"mean_network_coefficient","Multi-VAR","self_esteem","self_esteem",0.173751458173813
+"mean_network_coefficient","Multi-VAR","nervous","self_esteem",0
+"mean_network_coefficient","Multi-VAR","sociable","nervous",0
+"mean_network_coefficient","Multi-VAR","creative","nervous",0
+"mean_network_coefficient","Multi-VAR","friendly","nervous",0
+"mean_network_coefficient","Multi-VAR","organised","nervous",0
+"mean_network_coefficient","Multi-VAR","self_esteem","nervous",0
+"mean_network_coefficient","Multi-VAR","nervous","nervous",0.107021496504013
+"mean_network_coefficient","Adaptive multi-VAR","sociable","sociable",0.0404013315446496
+"mean_network_coefficient","Adaptive multi-VAR","creative","sociable",0
+"mean_network_coefficient","Adaptive multi-VAR","friendly","sociable",0
+"mean_network_coefficient","Adaptive multi-VAR","organised","sociable",0.0395265665126691
+"mean_network_coefficient","Adaptive multi-VAR","self_esteem","sociable",0
+"mean_network_coefficient","Adaptive multi-VAR","nervous","sociable",0
+"mean_network_coefficient","Adaptive multi-VAR","sociable","creative",0
+"mean_network_coefficient","Adaptive multi-VAR","creative","creative",0.106293634566374
+"mean_network_coefficient","Adaptive multi-VAR","friendly","creative",-0.00158689181849895
+"mean_network_coefficient","Adaptive multi-VAR","organised","creative",0
+"mean_network_coefficient","Adaptive multi-VAR","self_esteem","creative",0.00217845893465438
+"mean_network_coefficient","Adaptive multi-VAR","nervous","creative",0
+"mean_network_coefficient","Adaptive multi-VAR","sociable","friendly",0
+"mean_network_coefficient","Adaptive multi-VAR","creative","friendly",0
+"mean_network_coefficient","Adaptive multi-VAR","friendly","friendly",0
+"mean_network_coefficient","Adaptive multi-VAR","organised","friendly",0
+"mean_network_coefficient","Adaptive multi-VAR","self_esteem","friendly",0
+"mean_network_coefficient","Adaptive multi-VAR","nervous","friendly",0
+"mean_network_coefficient","Adaptive multi-VAR","sociable","organised",0
+"mean_network_coefficient","Adaptive multi-VAR","creative","organised",0
+"mean_network_coefficient","Adaptive multi-VAR","friendly","organised",-0.020719702673356
+"mean_network_coefficient","Adaptive multi-VAR","organised","organised",0.0903705537904339
+"mean_network_coefficient","Adaptive multi-VAR","self_esteem","organised",0
+"mean_network_coefficient","Adaptive multi-VAR","nervous","organised",-0.0074403349473913
+"mean_network_coefficient","Adaptive multi-VAR","sociable","self_esteem",0.00238218993936116
+"mean_network_coefficient","Adaptive multi-VAR","creative","self_esteem",0
+"mean_network_coefficient","Adaptive multi-VAR","friendly","self_esteem",0.00232627840120915
+"mean_network_coefficient","Adaptive multi-VAR","organised","self_esteem",0.00736380562777161
+"mean_network_coefficient","Adaptive multi-VAR","self_esteem","self_esteem",0.135583561986084
+"mean_network_coefficient","Adaptive multi-VAR","nervous","self_esteem",0
+"mean_network_coefficient","Adaptive multi-VAR","sociable","nervous",0
+"mean_network_coefficient","Adaptive multi-VAR","creative","nervous",0.000327463201674311
+"mean_network_coefficient","Adaptive multi-VAR","friendly","nervous",0
+"mean_network_coefficient","Adaptive multi-VAR","organised","nervous",-0.000257336241510242
+"mean_network_coefficient","Adaptive multi-VAR","self_esteem","nervous",0
+"mean_network_coefficient","Adaptive multi-VAR","nervous","nervous",0.0682177236533849

@@ -1,0 +1,13 @@
+# Machine-specific R state and installed packages (do not copy between computers).
+.RData
+.Rhistory
+.Rproj.user/
+.library/
+.bootstrap/
+.renv/
+Rplots.pdf
+.DS_Store
+__MACOSX/
+
+# Generated VAR results; the runner recreates these from the bundled data.
+result_VAR_1/
