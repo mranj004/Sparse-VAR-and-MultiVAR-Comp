@@ -1,13 +1,70 @@
-# Machine-specific R state and installed packages (do not copy between computers).
-.RData
+# R session files
 .Rhistory
+.RData
+.Ruserdata
+.Rapp.history
+
+# RStudio
 .Rproj.user/
+
+# Local package environments
 .library/
 .bootstrap/
 .renv/
+renv/library/
+renv/staging/
+renv/cache/
+
+# R-generated temporary files
 Rplots.pdf
+Rplots*.pdf
+*.Rout
+*.Rout.fail
+.Rtmp*
+.Rcheck/
+
+# R Markdown and Quarto cache
+*_cache/
+*_files/
+.quarto/
+_freeze/
+
+# macOS
 .DS_Store
 __MACOSX/
+._*
+.AppleDouble
+.LSOverride
 
-# Generated VAR results; the runner recreates these from the bundled data.
-result_VAR_1/
+# Windows
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Editor and IDE settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Temporary and backup files
+*.tmp
+*.bak
+*.log
+*~
+
+# LaTeX compilation artifacts
+*.aux
+*.out
+*.toc
+*.nav
+*.snm
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+
+# Archives
+*.zip
+*.tar.gz
