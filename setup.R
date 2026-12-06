@@ -18,5 +18,8 @@ local({
   dir.create(project_library(), recursive = TRUE, showWarnings = FALSE)
   renv::restore(project = root, library = project_library(),
                 lockfile = project_path("renv.lock"), prompt = FALSE)
-  message("Setup complete. In a fresh session run: Rscript --vanilla run.R check")
+  message("Setup complete. Restart R, then run from the repository root:\n",
+          'source("R/project.R")\n',
+          "check_environment()\n",
+          "See README.md for the analysis commands.")
 })
