@@ -1,0 +1,807 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{Madrid}
+\usepackage{amsmath,amssymb,array,booktabs,graphicx,tikz,adjustbox}
+\usetikzlibrary{positioning,arrows.meta}
+\definecolor{ucrblue}{HTML}{003DA5}
+\definecolor{ucrgold}{HTML}{FFB81C}
+\definecolor{multi}{HTML}{007C83}
+\definecolor{adapt}{HTML}{9A4B00}
+\definecolor{indiv}{HTML}{596477}
+\definecolor{pool}{HTML}{8A508D}
+\setbeamercolor{structure}{fg=ucrblue}
+\setbeamercolor{title}{fg=white,bg=ucrblue}
+\setbeamercolor{frametitle}{fg=white,bg=ucrblue}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamersize{
+    text margin left=.75cm,
+    text margin right=.75cm
+}
+\newcommand{\F}{\mathrm{F}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newsavebox{\sharedplot}
+\title{Separate or Shared Dynamics?}
+
+\subtitle{
+    Comparing Sparse VAR(1) and Multi-VAR
+    in Simulations and Psychological Diary Data
+}
+
+\author{Mihir Ranjan \and Ruijie Liu}
+
+\institute{
+    University of California, Riverside
+    \quad $\vert$ \quad STAT 293
+}
+
+\date{Fall 2026}
+
+\begin{document}
+\begin{frame}[plain]
+    \titlepage
+\end{frame}
+
+\begin{frame}{How Much Should We Share Across People?}
+Suppose yesterday's nervousness predicts today's self-esteem differently for three people.
+\begin{center}
+
+\begin{tikzpicture}[
+    >=Latex,
+    every node/.style={font=\small},
+    box/.style={
+        draw=ucrblue,
+        rounded corners,
+        fill=ucrblue!6,
+        minimum width=2.5cm,
+        minimum height=.65cm
+    }
+]
+
+\foreach \y/\k/\lab in {
+    0/1/Positive,
+    -.85/2/Weak,
+    -1.7/3/Negative
+}{
+    \node[box] (a\k) at (0,\y)
+        {Nervousness, day $t-1$};
+
+    \node[box] (b\k) at (7.5,\y)
+        {Self-esteem, day $t$};
+
+    \draw[->,thick,ucrblue]
+        (a\k)--node[above]{Person \k: \lab}(b\k);
+}
+
+\end{tikzpicture}
+\end{center}
+
+\pause
+\textbf{How much information should we share across individuals when estimating these relationships?}\par\smallskip
+\begin{columns}[T,onlytextwidth]
+\column{.29\textwidth}
+\textcolor{ucrblue}{\textbf{None}}\par
+\small Fit each person separately.
+\column{.34\textwidth}
+\textcolor{ucrblue}{\textbf{Some}}\par
+\small Estimate a common pattern and allow individual differences.
+\column{.31\textwidth}
+\textcolor{ucrblue}{\textbf{All}}\par
+\small Use the same lag coefficients for everyone.
+\end{columns}
+\end{frame}
+
+\begin{frame}{Research Questions}
+\begin{enumerate}
+    \setlength{\itemsep}{1em}
+    \item Which methods best recover the true lag coefficients
+    and identify network links in simulation?
+    \pause
+    \item How do sharing, series length, and noise affect recovery
+    and one-step forecast error?
+    \pause
+    \item In the FLIP diaries, how close are the forecast errors,
+    and which next-day associations appear in all four fits?
+\end{enumerate}
+\end{frame}
+\begin{frame}{The VAR(1) Model}
+    For person $k =1, \ldots, K$ and time $t =2, \ldots, T_k$
+    $$
+    \underbrace{Y_t^{(k)}}_{d\times 1}
+    =
+    \underbrace{A^{(k)}}_{d\times d}
+    \underbrace{Y_{t-1}^{(k)}}_{d\times 1}
+    +
+    \epsilon_t^{(k)}
+    $$
+    \pause
+
+\begin{itemize}
+
+    \item $a_{ij}^{(k)}$:
+    conditional lagged association from variable $j$
+    yesterday to variable $i$ today.
+
+    \pause
+
+    \item Each subject has $d^2$ lag coefficients.
+    Sparsity regularizes estimation.
+
+    \pause
+    \item Stable dynamics require
+    $$
+    \rho(A^{(k)})<1.
+    $$
+    Having sparsity penaltiy doesn't enforce stability
+    \pause
+    \item Baseline simulations use temporally independent
+    Gaussian innovations.
+\end{itemize}
+\end{frame}
+\begin{frame}{Four Estimators: How Much Should We Share?}
+
+\centering
+
+\begin{tabular}{
+    >{\raggedright\arraybackslash}p{3.2cm}
+    >{\raggedright\arraybackslash}p{3.8cm}
+    >{\raggedright\arraybackslash}p{5.1cm}
+}
+
+\toprule
+Estimator & Coefficient structure & Main trade-off \\
+\midrule
+
+Individual LASSO
+&
+$A^{(k)}$ unrestricted across $k$
+&
+Flexible, but less data per fit
+\\[.25cm]
+
+Pooled LASSO
+&
+$A^{(k)}=C$ for every $k$
+&
+More data, but ignores heterogeneity
+\\[.25cm]
+
+Multi-VAR
+&
+$A^{(k)}=C+D^{(k)}$
+&
+Shares common structure, permits deviations
+\\[.25cm]
+
+Adaptive Multi-VAR
+&
+$A^{(k)}=C+D^{(k)}$
+&
+Pilot-dependent shrinkage of entries %(amount of regularization applied to each coefficient depends on a preliminary estimate of coefficient)
+\\
+
+\bottomrule
+
+\end{tabular}
+
+\vspace{.35cm}
+
+\pause
+
+\begin{block}{Key Takeaway}
+    The distinction is the structure of the
+    regularization.
+
+\end{block}
+\end{frame}
+
+\begin{frame}{From Seperate LASSO to Multi-VAR}
+    \small
+
+    \textbf{Individual LASSO:} independently for each subject,
+    $$
+    \widehat{A}^{(k)} = \arg\min_A
+    \left\{
+    \frac{1}{2n_k}
+    \sum_{t=2}^{T_k}
+    \norm{Y_t^{(k)}-AY_{t-1}^{(k)}}_2^2
+    +
+    \lambda_k\norm{A}_1
+    \right\}
+    $$
+    \pause
+\textbf{Pooled LASSO:} estimate one shared coefficient matrix for all subjects.
+    \[
+\widehat{A}_{\mathrm{pool}}
+=
+\underset{A}{\arg\min}
+\left\{
+    \frac{1}{2n}
+    \sum_{k,t}
+    \left\| Y_t^{(k)} - A Y_{t-1}^{(k)} \right\|_2^2
+    + \lambda_{\mathrm{pool}} \|A\|_1
+\right\}.
+\]
+    \pause
+    \textbf{Multi-VAR:}
+    jointly estimate the common matrix $C$ and the deviations $D^{(k)}$
+    \[
+    \min_{C,D^{(1)},\ldots,D^{(K)}} \Bigg\{
+    \frac{1}{2n}\sum_{k,t}\norm{Y_t^{(k)}-(C+D^{(k)})Y_{t-1}^{(k)}}_2^2
+    + \underbrace{\lambda\norm{C}_1}_{\text{Shared penalty}}
+    + \underbrace{\lambda r\sum_k\norm{D^{(k)}}_1}_{\text{Deviation penalty}}
+    \Bigg\}.
+    \]
+
+    \pause
+
+\begin{block}{Role of $r$}
+    Larger $r$ encourages pooling. Smaller $r$ allows more individual variation.
+\end{block}
+\end{frame}
+
+\begin{frame}{Adaptive Multi-VAR}
+Let $\widetilde A^{(k)}$ be pilot estimates and $M$ their entry wise median
+$$
+w_{ij}^C = \frac{1}{\max(|M_{ij}|,10^{-3})} \quad w_{ij}^{D,k}
+=
+\frac{1}{
+\max(
+|\widetilde A_{ij}^{(k)}-M_{ij}|,
+10^{-3}
+)
+}
+$$
+\pause
+Replace the two penalties with 
+weighted entry wise sums gives us
+$$
+\lambda\sum_{i,j}w_{ij}^{C}|c_{ij}|
++
+\lambda r
+\sum_{k,i,j}w_{ij}^{D,k}|d_{ij}^{(k)}|
+$$
+
+\pause
+
+\begin{itemize}
+    \item Small pilot effects receive stronger shrinkage.
+    \item Pilot estimates use OLS when full rank
+    and enough observations are available;
+    otherwise, a regularized Multi-VAR pilot is used.
+    \item All weights are recomputed within
+    each training window.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{How We Generate the Baseline VAR(1) Data}
+\small
+For each of 10 replications, generate 20 variables for each of 10 subjects.
+\medskip
+\begin{enumerate}
+    \setlength{\itemsep}{.65em}
+    \item \textbf{Build each subject's lag matrix $B^{(k)}$.}
+    Start with $20\times20$ zero matrices. Sample positions without replacement,
+    choosing 10 shared by all subjects and 10 unique to each subject.
+    Draw coefficients independently from $\mathrm{Uniform}(0.1,0.9)$ and
+    use the same value for all subjects at each shared position.
+
+    \item \textbf{Scale the lag matrices.}
+    Compute $\rho_{\max}=\max_k\rho(B^{(k)})$. Set $\Phi_1^{(k)}=(0.8/\rho_{\max})B^{(k)}$,
+    so the largest spectral radius is $0.8$.
+
+    \item \textbf{Generate 600 time points.}
+    Start each subject at $X_0^{(k)}=\mathbf{0}$. At each step, draw a fresh
+    error vector independently across subjects and time, then update
+    \[
+        \varepsilon_t^{(k)}\sim N_{20}(\mathbf{0},I_{20}),\qquad
+        X_t^{(k)}=\Phi_1^{(k)}X_{t-1}^{(k)}+\varepsilon_t^{(k)}.
+    \]
+    \item \textbf{Keep the final 100 observations.}
+    Discard the first 500 as burn-in and use $X_{501}^{(k)},\ldots,X_{600}^{(k)}$
+    directly, with no added measurement error.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{18 Simulation Conditions}
+\small
+\centering
+\begin{tabular}{lll}
+\toprule
+Factor & Baseline & Other settings \\
+\midrule
+Variables $d$ & 20 & 10, 30, 40 \\
+Time points $T$ & 100 & 50 \\
+Density & 5\% & 2.5\%, 10\%, 15\% \\
+Shared fraction & 50\% & 25\%, 75\% \\
+Innovation SD & 1 & 0.5, 2 \\
+Contemporaneous correlation & 0 & 0.3, 0.6 \\
+Serial correlation & 0 & 0.3, 0.6 \\
+Measurement SD & 0 & 0.5, 1 \\
+\bottomrule
+\end{tabular}
+\vspace{.25cm}
+\pause
+\begin{block}{Key Takeaway}
+    One factor changes at a time;
+    10 replications per condition.
+    The same generated datasets are used
+    by all four estimators.
+\end{block}
+\end{frame}
+
+\begin{frame}{Training and Validation}
+\begin{center}
+\begin{tikzpicture}[x=.115cm,y=1cm,>=Latex]
+\fill[ucrblue!65] (0,0) rectangle (97,.55);
+\fill[ucrgold] (97,0) rectangle (100,.55);
+\node[white] at (45,.275)
+    {Training: 1--97};
+\draw[->]
+    (98.5,.6)--(98.5,1.05)
+    node[above,font=\small]{Test: 98--100};
+\foreach \i in {33,40,47,54,61,68,75,82,89,96}{
+    \draw[white,thick] (\i,0)--(\i,.15);
+}
+\node[below,font=\small] at (61,0)
+    {10 expanding-window validation origins};
+\end{tikzpicture}
+\end{center}
+\begin{itemize}
+    \item Choose penalties minimizing one-step
+    validation MSE.
+    \item Consider 25 fractions of $\lambda_{\max}$
+    from $1$ to $10^{-8}$.
+    \item Multi-VAR also tunes $r\in\{0.5,2,8\}/K.$
+    \item Refit on all training data; recursively forecast
+    the final three time points.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Evaluation}
+\begin{block}{1. Coefficient Recovery (Lower is Better)}
+$$
+E_k=
+\frac{
+\norm{\widehat A^{(k)}-A^{(k)}}_F
+}{
+\norm{A^{(k)}}_F
+}
+$$
+\end{block}
+\pause
+\begin{block}{2. Support Recovery (Higher is Better)}
+
+$$
+\text{Sensitivity}
+=
+\frac{TP}{TP+FN},
+\quad
+\text{Specificity}
+=
+\frac{TN}{TN+FP}.
+$$
+An estimated coefficient is selected if its magnitude exceeds $10^{-5}$.
+\end{block}
+\pause
+\begin{block}{3. One-Step Forecast Error (Lower is Better)}
+
+$$
+\mathrm{RMSFE}_k
+=\sqrt{ d^{-1}
+\norm{Y_{T-2}^{(k)}-\widehat Y_{T-2}^{(k)}}_2^2}
+$$
+\end{block}
+\end{frame}
+
+\begin{frame}{Baseline}
+Average over subjects, then over replications; Monte Carlo $\mathrm{SE} =s/\sqrt{10}$
+\centering
+\begin{tabular}{lcc}
+\toprule
+Method & Relative Frobenius error & One-step RMSFE \\
+\midrule
+Individual LASSO
+& 0.408 (0.011)
+& 1.011 (0.020) \\
+Pooled LASSO
+& 0.708 (0.012)
+& 1.086 (0.029) \\
+Multi-VAR
+& 0.322 (0.012)
+& 1.002 (0.021) \\
+Adaptive Multi-VAR
+& \textbf{0.278 (0.019)}
+& \textbf{0.998 (0.021)} \\
+\bottomrule
+\end{tabular}
+
+\vspace{.3cm}
+
+\pause
+
+\begin{itemize}
+    \item Multi-VAR reduces mean coefficient error
+    by about 21\% relative to individual LASSO;
+    adaptive by about 32\%.
+    \pause
+    \item Forecast gains are much smaller
+    (about 1\%).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Shared Fraction-RFE}
+\begin{columns}[T,onlytextwidth]
+\column{.60\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/shared_fraction_recovery.pdf}
+\column{.37\textwidth}
+\small
+\begin{itemize}
+    \item Individual LASSO is quite stable at every sharing level.
+    \pause
+    \item Pooling LASSO improves a lot as the sharing level increases.
+    \pause
+    \item Adaptive Multi-VAR has the lowest mean error
+    at every sharing level tested.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Shared Fraction-RMSFE}
+\begin{columns}[T,onlytextwidth]
+\column{.60\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/shared_fraction_rmsfe.pdf}
+\column{.37\textwidth}
+\small
+\begin{itemize}
+    \item As sharing rises from 25\% to 75\%, pooled LASSO's one-step
+    RMSFE falls from 1.134 to 1.035.
+    \pause
+    \item At 75\% sharing, the four means range from 0.990 to 1.035.
+    Their 95\% Monte Carlo intervals overlap.
+    \pause
+    \item The FLIP forecast errors are also close. Shared dynamics offer
+    one possible explanation, though the true shared fraction is unknown.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Shared Fraction-Sensitivity}
+\begin{columns}[T,onlytextwidth]
+\column{.60\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/shared_fraction_sensitivity.pdf}
+\column{.37\textwidth}
+\small
+\begin{itemize}
+    \item Each subject has 20 true edges. The number shared by all
+    subjects increases from 5 to 10 to 15.
+    \pause
+    \item Pooled LASSO shows the largest gain in sensitivity. It detects
+    65\% of true edges at 25\% sharing and 88\% at 75\% sharing.
+    \pause
+    \item Standard Multi-VAR detects the most true edges at every
+    sharing level, reaching 94.5\% at 75\% sharing.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Shared fraction-Specificity}
+\begin{columns}[T,onlytextwidth]
+\column{.60\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/shared_fraction_specificity.pdf}
+\column{.37\textwidth}
+\small
+\begin{itemize}
+    \item As sharing rises from 25\% to 75\%, adaptive Multi-VAR
+    correctly excludes 98.7\% to 99.6\% of absent edges.
+    \pause
+    \item Pooled LASSO's specificity improves from 65.0\% to 80.5\%
+    over the same range.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Series Length-RFE}
+\begin{columns}[T,onlytextwidth]
+\column{.60\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/series_length_recovery.pdf}
+\column{.37\textwidth}
+\small
+\begin{itemize}
+    \item Shorten each subject's series from 100 time points (baseline) to 50 make coefficients harder to recover.
+    \pause
+    \item Even at 50 time points, both Multi-VAR methods have lower error
+    than individual LASSO (0.583).
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Number of Variables-RFE}
+\begin{columns}[T,onlytextwidth]
+\column{.60\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/dimension_recovery.pdf}
+\column{.37\textwidth}
+\small
+\begin{itemize}
+    \item Vary $d$ from 10 to 40, keeping 100 time points per subject.
+    The baseline has $d=20$.
+    \pause
+    \item From $d=20$ to $40$, mean RFE rises for both Multi-VAR methods
+    and individual LASSO. Pooled LASSO stays near 0.70.
+    \pause
+    \item Adaptive Multi-VAR has the lowest mean RFE at all four dimensions.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Serial Correlation-RFE}
+\begin{columns}[T,onlytextwidth]
+\column{.60\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/serial_recovery.pdf}
+\column{.37\textwidth}
+\small
+\begin{itemize}
+    \item Raise the lag-one correlation of the errors, $\rho_s$,
+    from 0 (baseline) to 0.3 or 0.6 make coefficients harder to recover.
+    \pause
+    \item At $\rho_s=0$, adaptive Multi-VAR has the lowest
+    mean coefficient error (0.278).
+    \pause
+    \item At $\rho_s=0.6$, all four errors rise. Individual LASSO
+    now has the lowest error (0.894).
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Serial Correlation-RMSFE}
+\begin{columns}[T,onlytextwidth]
+\column{.60\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/serial_forecast.pdf}
+\column{.37\textwidth}
+\small
+\begin{itemize}
+     \item Raise the lag-one correlation of the errors, $\rho_s$,
+    from 0 (baseline) to 0.3 or 0.6 lower one-step forecast error.
+    \pause
+    \item When errors persist, yesterday's observations help predict
+    today's error, even as coefficient estimates worsen.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Measurement Noise-RFE}
+\begin{columns}[T,onlytextwidth]
+\column{.60\textwidth}
+\centering
+\includegraphics[width=\linewidth]{figures/measurement_recovery.pdf}
+\column{.37\textwidth}
+\small
+\begin{itemize}
+    \item Observe $Y_t=X_t+\eta_t$. Increase the SD of the measurement
+    noise $\eta_t$ from 0 (baseline) to 0.5 or 1 makes coefficients harder to recover.
+    \pause
+    \item All four methods have higher error. For adaptive Multi-VAR,
+    mean error rises from 0.278 to 0.707 at SD 1.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Real-Data Application: FLIP Psychological Diaries}
+\begin{columns}[T]
+\column{.52\textwidth}
+\begin{itemize}
+    \item Nestler and Humberg (2022),
+    FLIP diary data, harmonized openESM release.
+    \pause
+    \item 85 participants originally;
+    21 complete daily records selected.
+    \pause
+    \item 82 days, 6 variables per person;
+    1,722 participant-days.
+\end{itemize}
+\pause
+\column{.44\textwidth}
+\begin{block}{Six Daily Measures}
+Sociable \quad Creative\\[.15cm]
+Friendly \quad Organised\\[.15cm]
+Self-esteem \quad Nervous
+\end{block}
+\small
+\textbf{Scientific question:}
+Do individual or shared lagged dynamics
+better predict tomorrow's ratings?
+\end{columns}
+\end{frame}
+
+\begin{frame}{Training, Validation, and Test}
+\begin{center}
+\begin{tikzpicture}[x=.14cm,y=1cm]
+\fill[ucrblue!75] (0,0) rectangle (50,.75);
+\fill[multi] (50,0) rectangle (66,.75);
+\fill[ucrgold] (66,0) rectangle (82,.75);
+\node[white,font=\small] at (25,.375)
+    {Initial training 1--50};
+\node[white,font=\scriptsize,align=center] at (58,.375)
+    {Validation\\51--66};
+\node[font=\scriptsize,align=center] at (74,.375)
+    {Test\\67--82};
+\draw[thick] (0,-.1)--(66,-.1);
+\node[below,font=\small] at (33,-.13)
+    {Final refit: days 1--66};
+\end{tikzpicture}
+\end{center}
+$$
+\widehat Y_t^{(k)}
+=
+\widehat\mu_k
++
+\widehat A^{(k)}
+(Y_{t-1}^{(k)}-\widehat\mu_k).
+$$
+\pause
+\begin{itemize}
+    \item Validation: 16 expanding origins;
+    means estimated only from the current prefix.
+    \item Test: freeze means and coefficients,
+    use each previous observed day for one-step prediction.
+    \item Compare against participant training mean
+    and previous-day persistence.
+\end{itemize}
+\end{frame}
+
+
+\begin{frame}{Results}
+\begin{columns}[T,onlytextwidth]
+\column{.64\textwidth}
+\centering
+\includegraphics[
+    width=\linewidth,
+    height=5.8cm,
+    keepaspectratio
+]{figures/forecast_rmsfe.png}
+\column{.33\textwidth}
+\small
+\begin{itemize}
+    \item All fitted VAR methods outperform
+    both naive baselines.
+    \pause
+    \item Pooled LASSO has the lowest forecast error.
+    \pause
+    \item All four VAR forecasting errors
+    are relatively close.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Analysis}
+\begin{columns}[T,onlytextwidth]
+\column{.55\textwidth}
+\centering
+\small\textbf{Spread in one-step forecast error}\par
+\medskip
+\begin{tikzpicture}[x=.315cm,y=.78cm,font=\small]
+    \foreach \tick in {0,5,10,15} {
+        \draw[gray!25] (\tick,-.3) -- (\tick,3.3);
+        \node[below,font=\scriptsize] at (\tick,-.32) {\tick\%};
+    }
+    % Gap = (highest mean RMSFE / lowest mean RMSFE - 1) * 100.
+    \foreach \name/\gap/\lab/\y/\barcolor in {
+        {25\% shared}/12.8876/{12.9\%}/3/ucrblue,
+        {50\% shared}/8.7892/{8.8\%}/2/ucrblue,
+        {75\% shared}/4.5347/{4.5\%}/1/ucrblue,
+        {FLIP diaries}/1.7492/{1.7\%}/0/multi} {
+        \node[anchor=east] at (-.26,\y) {\name};
+        \fill[\barcolor] (0,\y-.16) rectangle (\gap,\y+.16);
+        \node[anchor=west,font=\footnotesize] at (\gap,\y) {\lab};
+    }
+\end{tikzpicture}
+\par\smallskip
+{\footnotesize Gap between the highest and lowest mean RMSFE,\\
+as a percentage of the lowest.}
+\column{.42\textwidth}
+\small
+\begin{itemize}
+    \item As more true coefficients are shared, a single pooled matrix
+    fits more of each subject's dynamics. The forecast gap narrows.
+    \pause
+    \item At 75\% sharing, the four 95\% Monte Carlo intervals overlap.
+    \pause
+    \item The FLIP forecasts results are also close to the 75\% shared case.
+\end{itemize}
+\end{columns}
+\end{frame}
+\begin{frame}{FLIP Network}
+\begin{columns}[T,onlytextwidth]
+\column{.66\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=7.18cm,keepaspectratio]{figures/mean_network_coefficients.png}
+\column{.33\textwidth}
+\small
+\begin{itemize}
+    \item Five ratings have positive self-lags in all four fits.
+    Only adaptive Multi-VAR sets the friendly self-lag to zero.
+    \item Adaptive Multi-VAR has the fewest cross-variable links.
+\end{itemize}
+\end{columns}
+\end{frame}
+\begin{frame}{Simulation Conclusions}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{.50\textwidth}
+\textbf{\color{ucrblue}Which settings changed the errors?}
+\begin{itemize}
+    \item Longer series lowered relative Frobenius error for all four
+    methods and slightly lowered one-step RMSFE.
+    \item More variables or denser networks generally made the
+    coefficients harder to recover.
+    \item A larger innovation SD raised RMSFE proportionally and left
+    relative Frobenius error unchanged. Measurement noise raised both errors.
+    \item Same-day error correlation had little effect. Serial error
+    correlation worsened recovery but lowered one-step RMSFE.
+\end{itemize}
+\pause
+\column{.47\textwidth}
+\textbf{\color{ucrblue}How did the methods compare?}
+\begin{itemize}
+    \item As more coefficients were shared, pooled LASSO improved the
+    most and the four methods' forecast errors drew closer.
+    \item Adaptive Multi-VAR usually recovered coefficients best.
+    \item Standard Multi-VAR detected the most true edges.
+    Adaptive Multi-VAR selected the fewest false edges.
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Real-Data Conclusions}
+\begin{itemize}
+    \item \textbf{One-step forecasts.} Across 21 FLIP participants and
+    16 held-out days, all four VAR methods had lower error than predicting
+    each person's training mean or repeating their previous day's rating.
+    \pause
+    \item \textbf{Method comparison.} Pooled LASSO had the lowest mean
+    RMSFE. The gap between the best and worst VAR methods was under 2\%.
+    \pause
+    \item \textbf{Diary networks.} Five of six ratings had positive
+    self-lags in all four mean networks.
+\end{itemize}
+\pause
+\begin{block}{What the simulation helps explain}
+When many coefficients were shared in simulation, the four methods also
+forecast about equally well. Shared dynamics are one possible explanation
+for the small FLIP gap. The true shared fraction remains unknown.
+\end{block}
+\end{frame}
+
+\begin{frame}{References}
+\small
+\raggedright
+\urlstyle{same}
+
+Basu, S., \& Michailidis, G. (2015). Regularized estimation in sparse
+high-dimensional time series models. \emph{The Annals of Statistics, 43}(4),
+1535--1567. \textcolor{ucrblue}{\url{https://doi.org/10.1214/15-AOS1315}}
+
+\medskip
+Fisher, Z. F., Kim, Y., Fredrickson, B. L., \& Pipiras, V. (2022).
+Penalized estimation and forecasting of multiple subject intensive longitudinal
+data. \emph{Psychometrika, 87}, 403--431.
+\textcolor{ucrblue}{\url{https://doi.org/10.1007/s11336-021-09825-7}}
+
+\medskip
+Nestler, S., \& Humberg, S. (2022). A lasso and a regression tree mixed-effect
+model with random effects for the level, the residual variance, and the
+autocorrelation. \emph{Psychometrika, 87}, 506--532.
+\textcolor{ucrblue}{\url{https://doi.org/10.1007/s11336-021-09787-w}}
+
+\medskip
+openESM. (2026). Original data source.
+\textcolor{ucrblue}{\url{https://osf.io/53scf/files/gmz7e}}
+\end{frame}
+\end{document}
