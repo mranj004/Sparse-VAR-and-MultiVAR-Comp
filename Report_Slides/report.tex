@@ -1,0 +1,905 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{setspace}
+
+\hypersetup{hidelinks}
+\setstretch{1.05}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+
+
+\title{
+    Separate or Shared Dynamics?\\
+    \large Comparing Sparse VAR(1) and Multi-VAR
+    in Simulations and Psychological Diary Data
+}
+
+\author{
+    Mihir Ranjan \qquad Ruijie Liu\\[4pt]
+    \small University of California, Riverside
+}
+
+\date{STAT 293 -- Fall 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Estimating temporal relationships from multiple short multivariate time series requires balancing individual differences against the benefits of sharing information across subjects. In this project, we compare individual and pooled LASSO estimators with standard and adaptive multi-subject vector autoregression (Multi-VAR) through 18 simulation conditions and an application to psychological diary data. Under the baseline simulation, adaptive Multi-VAR reduces mean relative Frobenius error by approximately $32\%$ compared with individual LASSO, while the corresponding one-step forecast improvement is only about $1\%$. Increasing the proportion of shared coefficients improves pooled estimation and narrows forecast differences across methods. Serially correlated innovations worsen coefficient recovery while reducing forecast error, illustrating that accurate prediction does not always imply accurate recovery of dynamics. In the FLIP diary data, including 21 participants observed over 82 days, all four estimators outperform mean and persistence baselines, with pooled LASSO achieving the lowest mean forecast error. However, the spread among the four VAR estimators is less than $2\%$. The results suggest that partial pooling is useful for recovering sparse heterogeneous dynamics, whereas the benefits of individualization for short-term forecasting depend on the amount of shared structure and the error process.
+\end{abstract}
+
+\section{Introduction}
+
+Intensive longitudinal studies collect repeated measurements of several variables from the same individuals. For example, in psychological diary studies, participants may report their daily self-esteem, nervousness, sociability, and other characteristics over several weeks. The question is whether yesterday's ratings help predict today's ratings. These relationships may be similar across individuals, but they need not be identical. Nervousness may predict lower self-esteem for one individual while having little or even an opposite association with self-esteem for another.
+
+Estimating these relationships separately preserves individual differences, but short observation periods can make the resulting estimates unstable. Conversely, combining observations across individuals increases the amount of information available for estimation but may obscure meaningful differences between their temporal dynamics.
+
+Vector autoregression (VAR) models provide a framework for describing such lagged multivariate relationships. When the number of variables is large relative to the length of each series, sparse regularization can improve estimation by shrinking weak coefficients towards zero \cite{basu2015}. An individual sparse VAR fits each participant independently. At the opposite extreme, a pooled sparse VAR estimates one set of lag coefficients for all participants.
+
+Multi-VAR \cite{fisher2022} offers an intermediate approach by decomposing each participant's lag matrix into a common component and a subject-specific deviation. Its adaptive extension allows the strength of shrinkage to depend on preliminary estimates. These approaches attempts to exploit similarities between individuals without requiring their dynamics to be identical. 
+
+The distribution between these methods motivates a statistical trade-off. Individual estimation introduces greater flexibility by may have higher estimation variances. Complete pooling can reduce variance at the cost of introducing bias when individuals have different underlying dynamics. Multi-VAR attempts to balance these two objects through structured regularization. 
+
+The purpose of this project is to investigate the following questions:
+
+\begin{enumerate}
+    \item Under what conditions does sharing information across 
+    subjects improve the recovery of lag coefficients and their 
+    underlying network structure?
+    \item  How do series length, dimensionality, sparsity, 
+    heterogeneity, and different error structures influence the 
+    relative performance of sparse VAR and Multi-VAR estimators?
+    \item  Does improved coefficient recovery translate into 
+    improved out-of-sample forecasting?
+    \item  In psychological diary data, does allowing 
+    subject-specific dynamics improve next-day predictions, 
+    and do the different estimators recover similar temporal 
+    associations?
+\end{enumerate}
+
+\section{Models and Methods}
+\subsection{Multi-subject VAR(1) Model}
+
+Let 
+$$
+Y_t^{(k)} \in \mathbb{R}^d, \quad k=1,\ldots, K, \quad t=1,\ldots, T_k
+$$
+denote a $d$-dimensional observation for subject $k$ at time $t$. For centered observations, the first-order vector autoregressive model is given by
+
+$$
+Y_t^{(k)} = A^{(k)}Y_{t-1}^{(k)} + \epsilon_{t}^{(k)} \quad t=2,\ldots T_k
+$$
+where $A^{(k)} \in \mathbb{R}^{d\times d}$ is the subject-specific transition matrix and $\epsilon_t^{(k)}$ is the vector of innovations. The entry $a_{ij}^{(k)}$ represents the lagged linear association between variable $j$ at time $t-1$ and variable $i$ at time $t$, conditional on the remaining lagged variables. The diagonal entries describe self-lagged associations and the off-diagonals entries describe the cross-variable temporal associations. This means that the transition matrix can be interpreted as a direct temporal network. However, these relationships do not represent causal effects. For the baseline model, we assume that the innovations are independent across subjects and time, with 
+$$
+\mathbb{E}[\epsilon_t^{(k)}] =0 \quad \mathrm{Cov}(\epsilon_t^{(k)}) = \Sigma
+$$
+Stability of the VAR recursion requires
+$$
+\rho(A^{(k)}) < 1
+$$
+where $\rho(A^{(k)})$ denotes the spectral radius of the transition matrix. Under this condition and independent, identically distributed innovations, a stationary solution exists.
+
+Since each subject has $d^2$ lag coefficients, estimation becomes challenging as the dimension grows relative to the series length. Thus, we assume that the transition matrices are sparse, which means that only a subset of possible temporal associates are nonzero. Importantly, sparsity alone does not guarantee stability.
+
+Let 
+$$
+n_k = T_{k}-1, \quad n = \sum_{k=1}^K
+n_k
+$$
+denote the number of available lagged transitions for subject $k$ and across all subjects, respectively. Throughout this report, we define the entry-wise matrix $\ell_1$ norm as
+$$
+\norm{A}_1 = \sum_{i=1}^d\sum_{j=1}^d|a_{ij}|
+$$
+
+\subsection{Individual Sparse VAR}
+
+Individual sparse VAR estimates a separate transition matrix 
+for each subject through an $\ell_1$-penalized least squares 
+problem
+$$
+\widehat{A}_{\mathrm{ind}}^{(k)}
+=
+\underset{A}{\arg\min}
+\left\{
+    \frac{1}{2n_k}
+    \sum_{t=2}^{T_k}
+    \norm{
+        Y_t^{(k)}-AY_{t-1}^{(k)}
+    }_2^2
+    +
+    \lambda_k\norm{A}_1
+\right\}
+$$
+
+The tuning parameter $\lambda_k \geq 0$ controls the strength of regularization. Increasing $\lambda_k$ encourages sparsity by shrinking coefficients towards zero. The main advantage of individual LASSO is its flexibility. 
+Each subject can have a distinct transition matrix without 
+restrictions imposed by the dynamics of other subjects. However, each estimator uses only the observations belonging to its respective subject. When individual time series are short, this can produce relatively high estimation error. Individual LASSO is therefore expected to be most competitive 
+when subjects exhibit substantially different dynamics and 
+sufficient observations are available for separate estimation.
+
+\subsection{Pooled Sparse VAR}
+At the opposite extreme, pooled LASSO assumes that all subjects 
+share the same transition matrix
+$$
+A^{(1)}=\cdots=A^{(K)}=C
+$$
+where the common transition matrix is estimated by
+\begin{align*}
+    \widehat{A}_{\mathrm{pool}}
+    =
+    \underset{A}{\arg\min}
+    \left\{
+        \frac{1}{2n}
+        \sum_{k=1}^{K}
+        \sum_{t=2}^{T_k}
+        \norm{
+            Y_t^{(k)}-AY_{t-1}^{(k)}
+        }_2^2
+        +
+        \lambda_{\mathrm{pool}}\norm{A}_1
+    \right\}
+\end{align*}
+Unlike the individual LASSO, pooled LASSO estimates its coefficients using observations from all subjects. When the temporal dynamics are similar, this approach can reduce estimation variance substantially. However, if the true transition matrices differ across subjects, no single matrix can perfectly represent all individual dynamics. Consequently, pooled LASSO may introduce approximation error even when the common transition matrix is estimated precisely.
+
+\subsection{Multi-VAR}
+Multi-VAR provides an intermediate approach between individual 
+and pooled estimation. Each subject-specific transition matrix 
+is decomposed as
+$$
+A^{(k)}=C+D^{(k)}
+$$
+where $C$ represents a common temporal structure and $D^{(k)}$ captures subject-specific deviations. The estimator jointly solves
+\begin{align*}
+\underset{C,D^{(1)},\ldots,D^{(K)}}{\min}
+\quad
+\frac{1}{2n}
+\sum_{k=1}^{K}
+\sum_{t=2}^{T_k}
+\norm{
+Y_t^{(k)}
+-
+(C+D^{(k)})Y_{t-1}^{(k)}
+}_2^2
+\quad
++
+\lambda\norm{C}_1
++
+\lambda r
+\sum_{k=1}^{K}\norm{D^{(k)}}_1
+\end{align*}
+where the parameter $\lambda$ controls the overall amount of regularization, whereas $r$ determines the relative penalty applied to subject-specific deviations. A larger value of $r$ makes individual deviations more expensive and encourages the estimator to rely more heavily on the common transition matrix. Conversely, a smaller value allows greater 
+heterogeneity. The estimated transition matrix for subject $k$ is then
+$$
+\widehat{A}^{(k)}=\widehat{C}+\widehat{D}^{(k)}
+$$
+
+However, the decomposition into common and individual components is not 
+identified by the squared-error loss alone. For any matrix $H$
+$$
+(C+H)+(D^{(k)}-H) =C+D^{(k)}
+$$
+The regularization penalties therefore determine how the estimated effects are allocated between the common and subject-specific components. Accordingly, the primary objects of comparison in the simulations are the reconstructed subject-specific transition matrix. Multi-VAR is useful when subjects share some temporal relationships but also exhibit meaningful individual differences.
+\subsection{Adaptive Multi-VAR}
+Standard Multi-VAR applies uniform regularization within each 
+component of the coefficient decomposition. However, different 
+coefficients may have different magnitudes and importance. Adaptive Multi-VAR introduces coefficient-specific penalty weights using preliminary estimates.
+
+Let $\widetilde{A}^{(k)}$ denote a pilot estimate of the 
+transition matrix for subject $k$, and define the entry wise 
+median across subjects by
+$$
+M_{ij}
+    =
+    \mathrm{median}_{k}
+    \left\{
+        \widetilde{a}_{ij}^{(k)}
+    \right\}
+$$
+The common-component weights are defined as
+\begin{align*}
+    w_{ij}^{C}=\frac{1}{\max\left\{|M_{ij}|,10^{-3}\right\}}
+\end{align*}
+and the subject-specific weights are 
+\begin{align*}
+    w_{ij}^{D,k}
+    =
+    \frac{1}{
+        \max\left\{
+            |\widetilde{a}_{ij}^{(k)}-M_{ij}|,
+            10^{-3}
+        \right\}
+    }
+\end{align*}
+The adaptive estimator minimizes
+\begin{align*}
+\underset{C,D^{(1)},\ldots,D^{(K)}}{\min}\quad
+\frac{1}{2n}
+\sum_{k=1}^{K}
+\sum_{t=2}^{T_k}
+\norm{
+Y_t^{(k)}
+-
+(C+D^{(k)})Y_{t-1}^{(k)}
+}_2^2
+\quad
++
+\lambda
+\sum_{i=1}^{d}
+\sum_{j=1}^{d}
+w_{ij}^{C}|c_{ij}|
+\quad
++
+\lambda r
+\sum_{k=1}^{K}
+\sum_{i=1}^{d}
+\sum_{j=1}^{d}
+w_{ij}^{D,k}|d_{ij}^{(k)}|
+\end{align*}
+The lower bound of $10^{-3}$ prevents division by zero and 
+limits the magnitude of the penalty weights. Coefficients with small pilot estimates receive stronger regularization and coefficients with larger pilot estimates receive weaker regularization. This mechanism may improve support by distinguishing coefficients driven by noise from stronger signals. However, its effectiveness depends on the quality of the pilot estimates. If a genuine effect is underestimated by the pilot, adaptive regularization may incorrectly shrink it towards zero. Pilot estimates are obtained using ordinary least squares pilot when  the design matrix is full rank and sufficient observations are available. Otherwise, a regularized Multi-VAR pilot is used. All adaptive weights are recomputed within each training window  to prevent information from future observations from entering the estimation procedure.
+
+For this project, $\texttt{Matrix}$ constructs the sparse augmented design and $\texttt{glmnet}$ fits weighted Gaussian LASSO models. For optimization, all validation fits, adaptive multi-VAR final fits, and individual and pooled LASSO fits use $\texttt{glmnet}$ coordinate descent with $\texttt{family = "gaussian"}$ and $\texttt{alpha = 1}$. Standard  multi-VAR’s final fit uses custom FISTA with soft thresholding and restart when the objective increases. FISTA stops when the relative maximum KKT violation falls below $10^{-6}$, with a $12,000$ iteration limit. Every $\texttt{glmnet}$ call sets $\texttt{standardize = FALSE}$ and $\texttt{intercept = FALSE}$. Simulated series are neither centered nor scaled. FLIP variables are centered separately within each participants using means computed from the current training window, without division of the standard deviation. Centering is recomputed at each validation origin.
+
+\subsection{Comparison of Estimators}
+\begin{table}[H]
+\centering
+\caption{Structural assumptions of the four estimators.}
+\label{tab:methods}
+\begin{tabular}{lp{3.2cm}p{6.3cm}}
+\toprule
+Estimator & Structure & Main statistical trade-off \\
+\midrule
+Individual LASSO
+&
+Separate $A^{(k)}$
+&
+Preserves heterogeneity but uses fewer observations per fit.
+\\[5pt]
+Pooled LASSO
+&
+$A^{(k)}=C$
+&
+Reduces estimation variance but ignores heterogeneous dynamics.
+\\[5pt]
+Multi-VAR
+&
+$A^{(k)}=C+D^{(k)}$
+&
+Shares common structure while allowing individual deviations.
+\\[5pt]
+Adaptive Multi-VAR
+&
+$A^{(k)}=C+D^{(k)}$
+&
+Uses pilot-dependent shrinkage to distinguish strong and weak 
+effects.
+\\
+\bottomrule
+\end{tabular}
+\end{table}
+The principal difference between these estimators is not the  underlying VAR model, but the structure of their regularization. Individual LASSO does not explicitly share information across subjects, pooled LASSO shares all lag coefficients, and Multi-VAR allows the amount of sharing to depend on the data.
+\section{Numerical Experiments}
+
+\subsection{Simulation Design and Data Generation}
+We varied the percentage of nonzero lag coefficients shared across subjects. At each level of sharing, we compared how accurately the four methods estimated each subject's lag coefficients and predicted that subject's observations. We also varied 7 other factors shown in Table~\ref{tab:design}. The table gives the baseline and the 17 alternatives. Each alternative changes one factor. Within each condition, we generated 10 independent data sets and fitted all four estimators to each one.
+
+\begin{table}[htbp]
+\centering
+\caption{Simulation design.}
+\label{tab:design}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Factor & Baseline & Alternative values \\
+\midrule
+Observations per subject, $T$ & 100 & 50 \\
+Variables per subject, $d$ & 20 & 10, 30, 40 \\
+Coefficient nonzero fraction & 5\% & 2.5\%, 10\%, 15\% \\
+Coefficient shared fraction & 50\% & 25\%, 75\% \\
+Process error SD, $\sigma$ & 1 & 0.5, 2 \\
+Same-time correlation, $\rho_c$ & 0 & 0.3, 0.6 \\
+Serial correlation, $\rho_s$ & 0 & 0.3, 0.6 \\
+Measurement error SD, $\tau$ & 0 & 0.5, 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At baseline, each $20\times20$ matrix has 20 nonzero entries. Ten positions and their coefficients are common to all subjects. The other ten positions per subject are unique to that subject. We sampled positions without replacement and drew the nonzero values independently from $\mathrm{Uniform}(0.1,0.9)$. We then multiplied all matrices by the same constant so that $\max_k\rho(A^{(k)})=0.8$. With $d$ variables, each subject's matrix has $d^2$ entries. We multiplied $d^2$ by the target density to determine the number of nonzero entries, then multiplied that count by the shared fraction to determine how many were common to all subjects. For subject $k$, the latent state starts at zero. We generated the latent and observed series as
+\[
+ X_t^{(k)}=A^{(k)}X_{t-1}^{(k)}+e_t^{(k)},\qquad
+ Y_t^{(k)}=X_t^{(k)}+\eta_t^{(k)},\qquad
+ \eta_t^{(k)}\sim N(0,\tau^2 I_d).
+\]
+Here, $X_t^{(k)}$ is the underlying state before measurement error is added, and $Y_t^{(k)}$ is what we observe after adding measurement error $\eta_t^{(k)}$.
+Measurement errors are independent across times and subjects. The process error $ e_t^{(k)}$ follows
+\[
+ e_t^{(k)}=\rho_s e_{t-1}^{(k)}
+       +\sigma\sqrt{1-\rho_s^2}\,z_t^{(k)},\qquad
+ z_t^{(k)}\sim N(0,R),\qquad R_{ij}=\rho_c^{|i-j|},
+\]
+with $R=I_d$ when $\rho_c=0$. The $z_t^{(k)}$ are independent across subjects and time, and $e_0^{(k)}\sim N(0,\sigma^2R)$. Thus $\sigma$ sets the marginal error scale, $\rho_c$ sets error correlations on the same day, and $\rho_s$ sets correlations between today's error and yesterday's error. We discarded 500 burn-in observations and retained $T$ observations for each subject.
+
+\subsection{Training and Tuning}
+
+We reserved the final three observations for testing. Within the first $T-3$ observations, we tuned penalties by one-step mean squared error at ten expanding-window origins, obtained by rounding ten equally spaced values from $\lfloor T/3\rfloor$ to $T-4$. For $T=100$, the origins were 33, 40, 47, 54, 61, 68, 75, 82, 89, and 96. Each model tried 25 fractions of the window-specific maximum penalty from 1 to $10^{-8}$. Both Multi-VAR fits also tried deviation-to-common penalty ratios of $0.5/K$, $2/K$, and $8/K$. Individual LASSO chose a penalty fraction for each subject using that subject's validation errors. Pooled LASSO and both Multi-VAR methods each chose one set of tuning parameters for all subjects by minimizing the mean squared prediction error averaged over subjects and validation times. Finally, we used the selected settings to refit on all $T-3$ observations.
+
+\subsection{Testing}
+
+We assessed three aspects of each subject's fit.
+\begin{itemize}
+\item \textit{Coefficient recovery.} Relative Frobenius error (RFE) is $\|\widehat A^{(k)}-A^{(k)}\|_F/\|A^{(k)}\|_F$. It compares each fitted matrix with the subject's true lag matrix.
+\item \textit{Network recovery.} We selected an edge when the coefficient $|\widehat a_{ij}^{(k)}|>10^{-5}$. Sensitivity is the fraction of true edges selected. Specificity is the fraction of true zeros excluded.
+\item \textit{Forecasting.} Starting from the last observed training vector, we applied the fitted matrix recursively to forecast points $h=1,2,3$. At each point we calculated root mean squared forecast error $\mathrm{RMSFE}_{k,h}=\|Y_{T-3+h}^{(k)}-\widehat Y_{T-3+h}^{(k)}\|_2/\sqrt d$.
+\end{itemize}
+
+For each simulation condition, we generated ten data sets and fitted all four methods to each one. For each method, we first averaged each performance measure across the subjects in a data set. This gave us ten values for that measure, one per replication. We report their mean and Monte Carlo standard error (MCSE), calculated as their sample standard deviation divided by \(\sqrt{10}\).
+
+\subsection{Simulation Results and Analysis}
+
+\subsubsection{Coefficient Shared Fraction}
+
+Increasing the shared fraction from 25\% to 75\% improved coefficient recovery most for pooled LASSO (Table~\ref{tab:sharing}). Its mean RFE fell by 46\%, from 0.875 to 0.471. Forecast errors changed less for all four methods. Mean one-step RMSFE fell by 8.7\% for pooled LASSO and by less than 2\% for each of the other three methods. Adaptive Multi-VAR had the lowest mean RFE at all three sharing levels. At the 50\% baseline, its mean RFE was 32\% lower than individual LASSO's, while its one-step RMSFE was only 1.2\% lower.
+
+\begin{table}[H]
+\centering
+\caption{Performance by shared fraction.Entries are means (MCSEs) over ten replications.}
+\label{tab:sharing}
+\input{tables/factor-sharing.tex}
+\end{table}
+
+\subsubsection{Fraction of nonzero coefficients}
+
+Coefficient recovery became harder as density rose above 5\% (Table~\ref{tab:density}). At 15\% density, mean RFE was 0.517 for ordinary Multi-VAR and 0.520 for adaptive Multi-VAR, compared with 0.595 for individual LASSO. The two Multi-VAR fits also had similar one-step forecast errors, but they selected different edges. Ordinary Multi-VAR detected more true edges (87.9\% versus 68.6\%). Adaptive Multi-VAR correctly excluded more absent edges (96.5\% versus 54.2\%).
+
+\begin{table}[H]
+\centering
+\caption{Performance by coefficient density.}
+\label{tab:density}
+\input{tables/factor-density.tex}
+\end{table}
+
+\subsubsection{Number of variables}
+As $d$ increased from 20 to 40, mean RFE rose for individual LASSO and both Multi-VAR fits (Table~\ref{tab:dimension}). Adaptive Multi-VAR had the lowest mean RFE at all four dimensions, and pooled LASSO had the highest. At $d=40$, mean RFE was 0.544 for individual LASSO, 0.457 for ordinary Multi-VAR, and 0.437 for adaptive Multi-VAR. The three methods had similar one-step RMSFEs, ranging from 1.023 to 1.037.
+
+\begin{table}[H]
+\centering
+\caption{Performance by number of variables.}
+\label{tab:dimension}
+\input{tables/factor-dimension.tex}
+\end{table}
+
+\subsubsection{Number of observations per subject}
+With 50 observations per subject instead of 100, all four methods had higher mean RFE and detected fewer true edges (Table~\ref{tab:length}). For example, for adaptive Multi-VAR, mean RFE rose from 0.278 to 0.451. Its one-step RMSFE increased only slightly, from 0.998 to 1.025.
+
+\begin{table}[H]
+\centering
+\caption{Performance by series length.}
+\label{tab:length}
+\input{tables/factor-length.tex}
+\end{table}
+
+\subsubsection{Process error standard deviation}
+Changing $\sigma$ rescaled the lagged predictors and responses by the same factor. Each method adjusted its penalty to that scale, so the fitted coefficients and selected edges stayed the same (Table~\ref{tab:process_sd}). Doubling $\sigma$ doubled both the forecast and the observed value, so their difference also doubled. For example, for adaptive Multi-VAR, one-step RMSFE rose from 0.998 at $\sigma=1$ to 1.997 at $\sigma=2$.
+
+\begin{table}[H]
+\centering
+\caption{Performance by process error standard deviation.}
+\label{tab:process_sd}
+\input{tables/factor-process_sd.tex}
+\end{table}
+
+\subsubsection{Same-time correlation between process errors}
+
+Increasing the same-day error correlation between adjacent variables from 0 to 0.6 had little effect on coefficient recovery or one-step forecasting (Table~\ref{tab:same_time}). Adaptive Multi-VAR had the lowest mean RFE at all three settings, and its mean one-step RMSFE ranged from 0.994 to 0.998.
+
+\begin{table}[H]
+\centering
+\caption{Performance by same-time error correlation.}
+\label{tab:same_time}
+\input{tables/factor-same_time.tex}
+\end{table}
+
+\subsubsection{Serial correlation in the process errors}
+Individual LASSO had the lowest mean RFE at both $\rho_s=0.3$ and $\rho_s=0.6$ (Table~\ref{tab:serial}). At $\rho_s=0.6$, mean RFE was 0.894 for individual LASSO and 1.068 for adaptive Multi-VAR. As serial correlation increased, one-step RMSFE fell for all four methods.
+
+Persistent errors can make a variable appear to predict itself even when its true self-lag is zero. The joint fits may treat this pattern as a shared lag effect, while individual LASSO may shrink it closer to zero. So this might be a possible reason for individual LASSO to have lower RFE. The same persistence helped all four methods forecast the next observation. So this might be a possible reason why the RMSFEs fell as  $\rho_s$ increased. 
+
+\begin{table}[H]
+\centering
+\caption{Performance by serial error correlation.}
+\label{tab:serial}
+\input{tables/factor-serial.tex}
+\end{table}
+
+\subsubsection{Measurement error standard deviation}
+Measurement error affects both the lagged predictors and the observations being forecast. Raising its SD from $\tau=0$ to $\tau=1$ increased coefficient and forecast errors for all four methods (Table~\ref{tab:measurement}). Adaptive Multi-VAR's mean RFE rose from 0.278 to 0.707, and its sensitivity fell from 84.5\% to 60.6\%. At $\tau=1$, the four methods had similar one-step RMSFEs, ranging from 1.428 for ordinary Multi-VAR to 1.464 for pooled LASSO.
+
+\begin{table}[H]
+\centering
+\caption{Performance by measurement error standard deviation.}
+\label{tab:measurement}
+\input{tables/factor-measurement.tex}
+\end{table}
+
+\section{Real-Data Application}
+\subsection{FLIP Psychological Diary Dataset}
+This project applies the four VAR estimators to the FLIP psychological 
+diary data studied by \cite{nestler2022}, obtained through 
+the harmonized openESM release \cite{openesm2026}. The original study contains 85 participants. For the  present analysis, we select 21 participants with complete daily records.Each selected participant has 82 daily observations on six 
+psychological variables:
+\begin{itemize}
+    \item Sociable
+    \item Creative
+    \item Friendly
+    \item Organized
+    \item Self-esteem
+    \item Nervous
+\end{itemize}
+Thus, the resulting balanced dataset contains
+$$
+21\times82=1722
+$$
+participant days. Each subject-specific transition matrix has dimension
+$$
+A^{(k)}\in\mathbb{R}^{6\times6}
+$$
+corresponding to 36 possible lagged associations. The repeated multivariate measurements make this dataset appropriate for comparing individual, pooled, and partially pooled VAR estimators. Importantly, the data may contain common patterns of psychological persistence alongside meaningful subject-specific differences. The primary scientific question is whether allowing individualized temporal dynamics improves next-day predictions relative to assuming that all participants share the same lag transition matrix.
+
+For the inclusion criteria, participants must have exactly one observation on every day 1-82, with finite numeric values for all six measures, retaining the 21 of 85 participants and yield the 1722 participant days. The other 64 have incomplete day coverage where there is no duplicate participant–day records or non-finite values in the six columns. No demographic eligibility filters are applied in this project. All six are daily, single-item ratings on a six-point scale. The original paper specifies $\texttt{1 = “not at all,” 6 = “very”}$ and openESM instead labels the upper endpoint “extremely.” Lastly, the FLIP diary data was preprocessed.
+
+\subsection{Pre-processing and Model Specification}
+Participants may differ in their typical psychological rating level. For example, one participant may consistently report higher self-esteem than another, even if their temporal 
+dynamics are similar. To distinguish differences in mean levels from differences 
+in temporal relationships, observations were centered using participant-specific means. Let
+\[
+    \widehat{\mu}_k
+    =
+    \frac{1}{T_{\mathrm{train}}}
+    \sum_{t=1}^{T_{\mathrm{train}}}
+    Y_t^{(k)}
+\]
+denote the estimated mean vector for subject $k$. The centered VAR model is
+\[
+Y_t^{(k)}-\mu_k
+    =
+    A^{(k)}
+    (Y_{t-1}^{(k)}-\mu_k)
+    + \epsilon_t^{(k)}
+\]
+The corresponding one-step forecast is
+$$
+\widehat{Y}_t^{(k)}=\widehat{\mu}_k+\widehat{A}^{(k)}(Y_{t-1}^{(k)}-\widehat{\mu}_k)
+$$
+Thus, pooling concerns the lagged dynamics rather than requiring participants to have identical mean rating levels. Participant-specific means are estimated using only the 
+observations available within the corresponding training 
+period. This prevents future information from entering the pre-processing and estimation procedures.
+
+\subsection{Training, Validation, and Testing}
+The 82 daily observations are partitioned chronologically.
+\begin{table}[H]
+\centering
+\caption{Chronological partition of the FLIP diary data.}
+\label{tab:flip_split}
+
+\begin{tabular}{lcc}
+\toprule
+Period & Days & Number of Days \\
+\midrule
+Initial training & 1--50 & 50 \\
+Validation & 51--66 & 16 \\
+Testing & 67--82 & 16 \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+Tuning parameters are selected using 16 expanding-window 
+validation origins. At each validation origin, participant-specific means and 
+transition matrices are estimated using only observations 
+preceding the validation day. After selecting the tuning parameters, each estimator is 
+refitted using observations from days 1-66. The estimated means and transition matrices are then fixed  throughout the test period.
+
+For each day $t=67,\ldots,82$, the one-step forecast is 
+constructed using the observed ratings from the preceding 
+day. Unlike recursive multi-step forecasting, this procedure 
+uses the previous observed day for every test prediction. The resulting evaluation contains
+$$
+21\times16=336
+$$
+participant-day forecast vectors.
+\subsection{Benchmark Forecasts}
+To assess whether the estimated VAR models provide 
+meaningful predictive improvements, the project compares the
+performance against two naive forecasting benchmarks. The first benchmark predicts each participant's training 
+mean
+$$
+\widehat{Y}_{t,\mathrm{mean}}^{(k)}= \widehat{\mu}_k
+$$
+This benchmark assumes that temporal deviations from an 
+individual's typical rating levels are not predictable. The second benchmark uses previous-day persistence
+$$
+    \widehat{Y}_{t,\mathrm{persist}}^{(k)}
+    =
+    Y_{t-1}^{(k)}
+$$
+This benchmark assumes that the next day's ratings are 
+identical to the current day's ratings. Comparing the fitted VAR models against these baselines 
+allows us to investigate whether the estimated temporal 
+relationships provide predictive information beyond 
+individual mean levels and simple persistence.
+\subsection{Forecasting Results}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]
+    {figures/forecast_rmsfe.png}
+    \caption{
+        Held-out one-step forecasting performance of the 
+        four VAR estimators and two naive benchmarks.
+    }
+    \label{fig:flip_forecast}
+\end{figure}
+Figure~\ref{fig:flip_forecast} summarizes the forecasting 
+performance of the four VAR estimators and the two 
+benchmark methods. All four VAR estimators achieve smaller forecasting errors 
+than both the participant-mean and previous-day persistence 
+benchmarks. This suggests that the estimated lagged relationships 
+contain predictive information beyond stable individual. Among the fitted VAR estimators, pooled LASSO achieves the lowest mean forecasting error. This finding is notable because pooled LASSO imposes a common transition matrix across all participants, whereas 
+individual LASSO and both Multi-VAR estimators allow individualized temporal dynamics.
+Despite the greater flexibility of these approaches, 
+allowing subject-specific transition matrices does not 
+produce a smaller mean held-out forecasting error in this 
+dataset. However, the forecasting errors of all four VAR estimators 
+are relatively close. The difference between the largest and smallest mean VAR 
+forecasting errors is less than 2\%.
+Therefore, although pooled LASSO achieves the lowest 
+observed mean error, the predictive differences are small 
+and should not be overstated.
+\subsection{Connecting the Real-Data and Simulation Results}
+
+The simulation experiments demonstrate that increasing the 
+proportion of shared coefficients reduces the differences 
+in forecasting accuracy between the four VAR estimators. To compare this pattern with the real-data results, define  the relative forecast spread as
+$$
+    G
+    =
+    100
+    \left(
+        \frac{
+            \max_m
+            \overline{\mathrm{RMSFE}}_m
+        }{
+            \min_m
+            \overline{\mathrm{RMSFE}}_m
+        }
+        -
+        1
+    \right)
+$$
+where $m$ indexes the four VAR estimators. The two naive forecasting benchmarks are excluded from this calculation.
+\begin{table}[H]
+\centering
+\caption{
+    Relative spread between the largest and smallest 
+    mean forecasting errors among the four VAR estimators.
+}
+\label{tab:spread}
+
+\begin{tabular}{lc}
+\toprule
+Setting & Relative Forecast Spread \\
+\midrule
+Simulation: 25\% shared & 12.9\% \\
+Simulation: 50\% shared & 8.8\% \\
+Simulation: 75\% shared & 4.5\% \\
+FLIP psychological diaries & 1.7\% \\
+\bottomrule
+\end{tabular}
+
+\end{table}
+
+Table~\ref{tab:spread} demonstrates that the relative 
+forecast spread decreases substantially as more 
+coefficients are shared in the simulation study.
+At 25\% sharing, the difference between the best and worst 
+forecasting methods is approximately 12.9\%. At 75\% sharing, this difference decreases to approximately  4.5\%. The corresponding spread in the FLIP diary data is only 
+1.7\%. One possible explanation for the strong performance of 
+pooled LASSO in the real-data application is the presence 
+of sufficiently similar temporal dynamics across 
+participants. When subjects share common dynamics, pooling can reduce 
+estimation variance without introducing a large amount of 
+approximation error. This interpretation is consistent with the simulation 
+results, in which pooling becomes increasingly competitive 
+as the proportion of shared coefficients increases.
+
+However, the true transition matrices are unknown in the 
+FLIP dataset.Consequently, the small forecast spread does not establish 
+that the participants have a particular proportion of 
+shared coefficients. Other explanations include weak predictive signals, 
+regularization, finite-sample variability, and departures 
+from the assumed VAR(1) model. Furthermore, the simulation forecasting metric is based 
+on the first held-out observation, whereas the real-data 
+comparison evaluates 16 held-out days.The relationship between the two results should therefore  be interpreted qualitatively rather than as a direct 
+estimate of the degree of shared dynamics in the 
+psychological diary data.
+\subsection{Estimated Temporal Networks}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]
+    {figures/mean_network_coefficients.png}
+    \caption{
+        Mean estimated lag transition matrices for the 
+        four VAR estimators applied to the FLIP 
+        psychological diary dataset.
+    }
+    \label{fig:flip_network}
+\end{figure}
+
+In addition to forecasting accuracy, we compare the 
+estimated temporal networks obtained from the four 
+estimators. For methods allowing individual dynamics, the mean 
+transition matrix is defined as
+$$
+    \overline{A}
+    =
+    \frac{1}{K}
+    \sum_{k=1}^{K}
+    \widehat{A}^{(k)}
+$$
+For pooled LASSO, this matrix is identical to the estimated 
+common transition matrix.
+Figure~\ref{fig:flip_network} displays the mean estimated 
+lag transition matrices for the four estimators.
+Five of the six psychological variables exhibit positive 
+self-lagged associations across all four mean networks.
+These variables are sociable, creative, organized, 
+self-esteem, and nervous.
+Positive self-lags indicate persistence in the corresponding 
+ratings after accounting for the remaining lagged 
+variables.
+For example, a positive self-esteem self-lag indicates 
+that higher-than-usual self-esteem on one day is associated 
+with higher-than-usual self-esteem on the following day, 
+conditional on the other lagged ratings.
+The friendly self-lag is set to zero by adaptive Multi-VAR 
+in its mean network but is retained by the other three 
+estimators.
+Adaptive Multi-VAR also produces the sparsest mean network 
+in terms of cross-variable associations.
+This behavior is consistent with the simulation findings, 
+in which adaptive regularization achieves 
+high specificity.
+However, because the true temporal network is unknown, 
+greater sparsity should not automatically be interpreted 
+as greater accuracy.
+Furthermore, averaging transition matrices may obscure 
+individual heterogeneity.
+For example, if two participants have coefficients of 
+similar magnitude but opposite signs, the corresponding 
+mean coefficient may be close to zero even though the 
+association is important for both participants.
+Consequently, the mean networks provide a useful summary 
+of the overall temporal relationships but should not be 
+interpreted as a complete description of individual 
+dynamics.
+\section{Discussion and Conclusions}
+\subsection{Benefits of Information Sharing}
+The primary objective of this investigation was to 
+determine under what conditions sharing information across 
+subjects improves sparse VAR estimation.
+The simulation results demonstrate that adaptive Multi-VAR had the lowest mean RFE in 15 of the 18 simulation conditions.
+Under the baseline configuration, adaptive Multi-VAR 
+reduces mean coefficient recovery error by approximately 
+32\% relative to individual LASSO.
+This improvement suggests that estimating each subject 
+independently can be inefficient when meaningful common 
+structure exists. Pooled LASSO benefited most as sharing increased. Its mean RFE fell from 0.875 at 25\% sharing to 0.471 at 75\% sharing.
+
+Ordinary Multi-VAR consistently detected the largest fraction of true edges. Adaptive Multi-VAR consistently excluded the largest fraction of absent edges. Therefore, the choice between standard and adaptive Multi-VAR depends partly on the relative consequences of false positive and false negative network associations. The results also demonstrate that partial pooling remains useful when the available individual series are shorter 
+or the dimension is larger. These findings are relevant to intensive longitudinal studies, where obtaining long time series for every participant may be difficult.
+\subsection{Coefficient Recovery Versus Forecasting}
+One of the most important findings is the distinction 
+between coefficient recovery and forecasting accuracy.
+Although Multi-VAR and adaptive Multi-VAR produce 
+substantial improvements in relative Frobenius error, their 
+forecasting improvements are considerably smaller.
+This occurs because forecasting performance depends not 
+only on coefficient estimation error but also on the 
+innovation process and the distribution of the lagged 
+observations.
+The serial correlation experiment provides an especially 
+clear illustration of this distinction. As serial correlation increased, all four methods estimated the coefficients less accurately, yet their one-step forecasts improved. Persistent process errors made yesterday’s observations informative about today’s error. A method can forecast the next observation accurately and still estimate the underlying lag network poorly. Consequently, selecting an estimator solely on the basis of forecasting error may be appropriate for predictive applications but insufficient for scientific investigations that seek to recover the underlying temporal network.
+
+\subsection{Implications for Psychological Diary Data}
+The FLIP real-data analysis demonstrates that greater 
+model flexibility does not necessarily improve predictive 
+performance.
+Pooled LASSO achieves the lowest mean one-step forecasting 
+error despite assuming common lagged dynamics across all 
+participants.
+The simulation results provide one possible explanation 
+for this finding.
+When participants share a substantial portion of their 
+underlying dynamics, pooling can reduce estimation 
+variance while introducing relatively little additional 
+forecasting error.
+Nevertheless, because the true transition matrices are 
+unknown, we cannot conclude that pooled LASSO most 
+accurately represents the individual psychological 
+processes.
+The small differences in forecasting accuracy also suggest 
+that allowing individualized dynamics may still be 
+worthwhile when the scientific objective is understanding 
+differences between individuals rather than prediction 
+alone.
+For example, a subject-specific temporal association may 
+have scientific importance even if modeling that 
+association produces only a negligible improvement in 
+overall forecast accuracy.
+
+\subsection{Limitations}
+Several limitations should be considered when interpreting 
+our findings.
+First, each simulation configuration contains ten Monte 
+Carlo replications.
+Although this provides information about variability 
+across independently generated datasets, a larger number 
+of replications would improve the precision of estimated 
+performance differences.
+Because the methods are evaluated using the same generated 
+datasets, future comparisons could construct paired Monte 
+Carlo confidence intervals for differences between 
+estimators.
+
+Second, the simulation design varies one factor at a time.
+While this facilitates interpretation of individual 
+factors, it does not investigate interactions between 
+different characteristics of the data-generating process.
+For example, partial pooling may behave differently when 
+short series, substantial heterogeneity, high 
+dimensionality, and measurement error occur simultaneously.
+
+Third, the baseline simulation generates positive nonzero 
+coefficients from a uniform distribution and uses a 
+common spectral scaling factor.
+This limits the variety of underlying network structures 
+considered.
+Future simulations could investigate positive and negative 
+associations, different signal strengths, and heterogeneous 
+coefficients of opposing signs across subjects.
+
+Fourth, the regularization penalties encourage sparsity 
+but do not explicitly enforce stability of the estimated 
+transition matrices.
+Although the true simulation processes are stable, the 
+estimated matrices are not guaranteed to satisfy
+
+$$
+    \rho(\widehat{A}^{(k)})<1.
+$$
+Investigating the estimated spectral radii would be 
+important for assessing the reliability of 
+longer-horizon recursive forecasts.
+Fifth, the tuning parameters are selected according to 
+forecasting error, even though the estimators are also 
+evaluated according to coefficient and network recovery.
+
+The regularization strength that minimizes prediction 
+error need not be optimal for recovering the underlying 
+support.
+Alternative tuning procedures designed specifically for 
+network recovery could potentially change the relative 
+performance of the estimators.
+Finally, the FLIP analysis uses only 21 participants with 
+complete daily records from an original sample of 85.
+The selected participants may differ systematically from 
+participants with missing observations, limiting the 
+generalizability of our conclusions.
+Furthermore, psychological diary data may exhibit 
+nonstationarity, nonlinear relationships, higher-order 
+temporal dependence, and measurement error that are not 
+explicitly represented by the fitted VAR(1) models.
+\subsection{Future Work}
+Several extensions could strengthen the comparative 
+investigation.
+A larger simulation study could investigate interactions 
+between heterogeneity, dimension, sparsity, and different 
+error structures.
+Specifically, introducing both positive and negative 
+coefficients would allow us to examine whether averaging 
+or pooling heterogeneous relationships obscures 
+scientifically important associations.
+Additional experiments could compare forecasting-based 
+tuning with tuning procedures designed to improve 
+coefficient or support recovery.
+
+The sensitivity of adaptive Multi-VAR to pilot estimation 
+quality could also be investigated directly, especially 
+when the number of observations is small relative to the 
+number of variables.
+For the FLIP application, comparing the estimated 
+subject-specific deviations would provide a more detailed 
+understanding of individual heterogeneity than comparing 
+mean transition matrices alone.
+Residual diagnostic checks, estimated spectral radii, 
+and participant-level forecasting comparisons would also 
+help assess the appropriateness and stability of the 
+fitted models.
+Finally, models explicitly accounting for measurement 
+error or serially correlated innovations may provide 
+improvements when recovering latent temporal dynamics 
+is the primary objective.
+\subsection{Conclusion}
+Overall, the numerical and real-data findings demonstrate 
+that no estimator is uniformly preferable across all 
+objectives and data-generating conditions.
+Adaptive Multi-VAR is effective for recovering 
+sparse heterogeneous transition matrices when meaningful 
+common structure exists across subjects.
+Standard Multi-VAR is attractive when identifying a larger 
+proportion of genuine temporal associations is important, 
+whereas adaptive regularization is useful when avoiding 
+false associations is a greater priority.
+Individual LASSO remains relevant when the assumption of 
+shared dynamics is inappropriate or when sufficient 
+subject-specific observations are available.
+Pooled LASSO provides a simpler and competitive forecasting 
+alternative when individualized dynamics contribute little 
+additional predictive information.
+The FLIP application illustrates that the simplest 
+coefficient structure can achieve comparable or even 
+slightly better forecasting performance than more flexible 
+estimators.
+More broadly, the distinction between accurate prediction 
+and accurate recovery of the underlying statistical 
+structure is central to choosing an appropriate estimator.
+The preferred method should therefore depend on the 
+scientific objective, the amount of information available 
+per subject, the degree of shared dynamics, and the 
+plausibility of the underlying modeling assumptions.
+\section{Summary of Contributions}
+\textbf{Mihir Ranjan}
+Worked on Sparse VAR modeling on the Real World Data, interpretation of data, and created the presentation
+\newline
+\textbf{Ruijie Liu}
+Worked in Multi-VAR on the data, simulations, and interpretation of Simulations
+\newpage
+\begin{thebibliography}{9}
+
+\bibitem{basu2015}
+Basu, S., \& Michailidis, G. (2015).
+Regularized estimation in sparse high-dimensional 
+time series models.
+\emph{The Annals of Statistics}, 43(4), 1535--1567.
+\url{https://doi.org/10.1214/15-AOS1315}
+
+\bibitem{fisher2022}
+Fisher, Z. F., Kim, Y., Fredrickson, B. L., \&
+Pipiras, V. (2022).
+Penalized estimation and forecasting of multiple subject 
+intensive longitudinal data.
+\emph{Psychometrika}, 87, 403--431.
+\url{https://doi.org/10.1007/s11336-021-09825-7}
+
+\bibitem{nestler2022}
+Nestler, S., \& Humberg, S. (2022).
+A lasso and a regression tree mixed-effect model with 
+random effects for the level, the residual variance, 
+and the autocorrelation.
+\emph{Psychometrika}, 87, 506--532.
+\url{https://doi.org/10.1007/s11336-021-09787-w}
+
+\bibitem{openesm2026}
+openESM. (2026).
+Harmonized experience sampling and psychological diary 
+datasets.
+\url{https://osf.io/53scf/files/gmz7e}
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,19 @@
+\begingroup\small\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.97}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+Setting & Method & RFE & Sensitivity & Specificity & One-step RMSFE \\
+\midrule
+0 (baseline) & Individual LASSO & 0.408 (0.011) & 0.867 (0.016) & 0.878 (0.009) & 1.011 (0.020) \\
+ & Pooled LASSO & 0.708 (0.012) & 0.810 (0.014) & 0.653 (0.036) & 1.086 (0.029) \\
+ & Multi-VAR & 0.322 (0.012) & 0.929 (0.019) & 0.782 (0.066) & 1.002 (0.021) \\
+ & Adaptive Multi-VAR & 0.278 (0.019) & 0.845 (0.030) & 0.990 (0.003) & 0.998 (0.021) \\
+\addlinespace[3pt]
+0.5 & Individual LASSO & 0.555 (0.016) & 0.790 (0.024) & 0.897 (0.010) & 1.135 (0.027) \\
+ & Pooled LASSO & 0.733 (0.011) & 0.682 (0.037) & 0.789 (0.065) & 1.187 (0.035) \\
+ & Multi-VAR & 0.459 (0.010) & 0.887 (0.023) & 0.795 (0.059) & 1.123 (0.029) \\
+ & Adaptive Multi-VAR & 0.423 (0.020) & 0.804 (0.024) & 0.994 (0.002) & 1.120 (0.028) \\
+\addlinespace[3pt]
+1 & Individual LASSO & 0.813 (0.011) & 0.508 (0.019) & 0.931 (0.004) & 1.443 (0.031) \\
+ & Pooled LASSO & 0.808 (0.008) & 0.571 (0.041) & 0.865 (0.036) & 1.464 (0.035) \\
+ & Multi-VAR & 0.720 (0.018) & 0.736 (0.044) & 0.778 (0.046) & 1.428 (0.029) \\
+ & Adaptive Multi-VAR & 0.707 (0.016) & 0.606 (0.037) & 0.994 (0.002) & 1.430 (0.032) \\
+\bottomrule\end{tabular}\endgroup
